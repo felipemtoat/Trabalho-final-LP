@@ -30,6 +30,15 @@ data Token = TokNum Int
            | TokAssign
            | TokTInt
            | TokTBool
+           -- Listas
+           | TokNil
+           | TokCons
+           | TokIsNil
+           | TokHead
+           | TokTail
+           | TokOpenBracket
+           | TokCloseBracket
+           | TokComma
            deriving (Show, Eq)
 
 data Expr = Num Int
@@ -48,11 +57,18 @@ data Expr = Num Int
           | Lam Id Ty Expr
           | App Expr Expr
           | Let Id Expr Expr
+          -- Listas
+          | Nil Ty            -- nil[T]
+          | Cons Expr Expr    -- cons(e1, e2)
+          | IsNil Expr        -- isnil(e)
+          | Head Expr         -- head(e)
+          | Tail Expr         -- tail(e)
           deriving (Show, Eq)
 
 data Ty = TInt
         | TBool
         | TFun Ty Ty
+        | TList Ty          -- [T]
         deriving (Show, Eq)
 
 lexer :: String -> [Token]
@@ -72,6 +88,9 @@ lexer ('<':cs) = TokLt : lexer cs
 lexer ('=':cs) = TokAssign : lexer cs
 lexer ('\\':cs) = TokLam : lexer cs
 lexer (':':cs) = TokColon : lexer cs
+lexer ('[':cs) = TokOpenBracket : lexer cs
+lexer (']':cs) = TokCloseBracket : lexer cs
+lexer (',':cs) = TokComma : lexer cs
 lexer (c:cs) | isSpace c = lexer cs
              | isDigit c = lexNum (c:cs)
              | isAlpha c = lexKw (c:cs)
@@ -94,4 +113,9 @@ lexKw cs = case span isAlphaNum cs of
              ("in", rest)    -> TokIn : lexer rest
              ("Int", rest)   -> TokTInt : lexer rest
              ("Bool", rest)  -> TokTBool : lexer rest
+             ("nil", rest)   -> TokNil : lexer rest
+             ("cons", rest)  -> TokCons : lexer rest
+             ("isnil", rest) -> TokIsNil : lexer rest
+             ("head", rest)  -> TokHead : lexer rest
+             ("tail", rest)  -> TokTail : lexer rest
              (var, rest)     -> TokVar var : lexer rest

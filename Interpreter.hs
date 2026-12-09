@@ -8,6 +8,8 @@ isValue :: Expr -> Bool
 isValue (Num _)      = True
 isValue (Boolean _)  = True
 isValue (Lam _ _ _)  = True
+isValue (Nil _)      = True
+isValue (Cons e1 e2) = isValue e1 && isValue e2
 isValue _            = False
 
 subst :: Expr -> Id -> Expr -> Expr
@@ -31,6 +33,10 @@ subst (Lt e1 e2) x v = Lt (subst e1 x v) (subst e2 x v)
 subst (Let y e1 e2) x v
   | x == y    = Let y (subst e1 x v) e2
   | otherwise = Let y (subst e1 x v) (subst e2 x v)
+subst (Cons e1 e2) x v = Cons (subst e1 x v) (subst e2 x v)
+subst (IsNil e) x v = IsNil (subst e x v)
+subst (Head e) x v = Head (subst e x v)
+subst (Tail e) x v = Tail (subst e x v)
 subst e _ _ = e
 
 -- Semântica small-step: cada chamada dá um passo
@@ -76,6 +82,29 @@ step (If e1 e2 e3) = If (step e1) e2 e3
 step (App (Lam x t body) arg) = subst body x arg
 step (App e1 e2) = App (step e1) e2
 step (Let x e1 e2) = subst e2 x e1
+-- E-Cons1 / E-Cons2: avalia a cabeça, depois a cauda
+-- (sem otherwise: se os dois lados já são valores, cai em step e = e)
+step (Cons e1 e2)
+  | not (isValue e1) = Cons (step e1) e2
+  | not (isValue e2) = Cons e1 (step e2)
+-- E-IsNilNil / E-IsNilCons / E-IsNil
+step (IsNil e)
+  | isValue e = case e of
+                  Nil _    -> Boolean True
+                  _        -> Boolean False
+  | otherwise = IsNil (step e)
+-- E-HeadCons / E-Head
+step (Head e)
+  | isValue e = case e of
+                  Cons v _ -> v
+                  _        -> error "Erro de execucao: head de lista vazia"
+  | otherwise = Head (step e)
+-- E-TailCons / E-Tail
+step (Tail e)
+  | isValue e = case e of
+                  Cons _ vs -> vs
+                  _         -> error "Erro de execucao: tail de lista vazia"
+  | otherwise = Tail (step e)
 step e = e
 
 execute :: Expr -> [Expr]

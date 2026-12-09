@@ -34,6 +34,14 @@ import Lexer
     '='     { TokAssign }
     'Int'   { TokTInt }
     'Bool'  { TokTBool }
+    nil     { TokNil }
+    cons    { TokCons }
+    isnil   { TokIsNil }
+    head    { TokHead }
+    tail    { TokTail }
+    '['     { TokOpenBracket }
+    ']'     { TokCloseBracket }
+    ','     { TokComma }
 
 %%
 
@@ -71,10 +79,17 @@ Atom  : num                             { Num $1 }
       | false                           { Boolean False }
       | var                             { Var $1 }
       | '(' Exp ')'                     { $2 }
+      -- Listas
+      | nil '[' Type ']'                { Nil $3 }
+      | cons '(' Exp ',' Exp ')'        { Cons $3 $5 }
+      | isnil '(' Exp ')'               { IsNil $3 }
+      | head '(' Exp ')'                { Head $3 }
+      | tail '(' Exp ')'                { Tail $3 }
 
 Type  : 'Int'                           { TInt }
       | 'Bool'                          { TBool }
       | '(' Type '->' Type ')'          { TFun $2 $4 }
+      | '[' Type ']'                    { TList $2 }
 
 {
 parseError :: [Token] -> a

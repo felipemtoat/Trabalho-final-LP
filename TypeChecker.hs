@@ -59,6 +59,31 @@ inferType ctx (If e1 e2 e3) = do
 inferType ctx (Let x e1 e2) = do
     t1 <- inferType ctx e1
     inferType ((x, t1) : ctx) e2
+-- Listas
+inferType _ (Nil t) = Right (TList t)
+inferType ctx (Cons e1 e2) = do
+    t1 <- inferType ctx e1
+    t2 <- inferType ctx e2
+    case t2 of
+      TList tElem | tElem == t1 -> Right (TList t1)
+                  | otherwise   -> Left $ "Erro: cons de elemento " ++ show t1
+                                          ++ " em lista de " ++ show tElem
+      _ -> Left "Erro: o segundo argumento de cons deve ser uma lista"
+inferType ctx (IsNil e) = do
+    t <- inferType ctx e
+    case t of
+      TList _ -> Right TBool
+      _       -> Left "Erro: isnil exige uma lista"
+inferType ctx (Head e) = do
+    t <- inferType ctx e
+    case t of
+      TList tElem -> Right tElem
+      _           -> Left "Erro: head exige uma lista"
+inferType ctx (Tail e) = do
+    t <- inferType ctx e
+    case t of
+      TList tElem -> Right (TList tElem)
+      _           -> Left "Erro: tail exige uma lista"
 
 typecheck :: Expr -> Expr
 typecheck e = case inferType [] e of
