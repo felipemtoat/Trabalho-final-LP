@@ -1,63 +1,25 @@
-# Interpretador do Lambda Cálculo Tipado com Listas
+# Interpretador do Lambda Cálculo com Listas
 
-**Integrantes:** _(preencher: Nome A, Nome B)_
+Felipe Soldatelli Motta e Nicole Moritz Schneider
 
-Trabalho final de Linguagens de Programação (UFFS). Interpretador de um lambda cálculo simplesmente tipado, escrito em Haskell, com parser gerado pelo **Happy**. A funcionalidade nova, vinda de outras linguagens, é **Listas** (como em Haskell, OCaml e Lisp).
+Trabalho final de Linguagens de Programação (UFFS, 2026-2). Partimos do interpretador do lambda cálculo tipado feito em aula, completamos o que faltava da base e adicionamos listas, no estilo de Haskell e OCaml.
 
----
+## Como rodar
 
-## 1. Funcionalidade escolhida: Listas
-
-| Construção | Sintaxe | Significado | Inspirado em |
-|---|---|---|---|
-| Tipo lista | `[T]` | lista de elementos do tipo `T` | `[Int]` do Haskell |
-| Lista vazia | `nil[T]` | lista vazia de elementos `T` | `[]` do Haskell, `nil[T]` do livro TAPL |
-| Construtor | `cons(e1, e2)` | coloca `e1` na frente da lista `e2` | `:` do Haskell, `::` do OCaml |
-| Teste de vazia | `isnil(e)` | `true` se a lista é vazia | `null` do Haskell |
-| Cabeça | `head(e)` | primeiro elemento | `head` do Haskell |
-| Cauda | `tail(e)` | lista sem o primeiro elemento | `tail` do Haskell |
-
-**Por que listas:** são a estrutura de dados mais básica das linguagens funcionais e exigem mexer em todas as camadas do interpretador. Além de expressões novas, criam um **tipo novo parametrizado** (`[T]`), o que testa de verdade o verificador de tipos.
-
-**Decisões de projeto:**
-- **`nil` carrega o tipo** (`nil[Int]`): a linguagem é simplesmente tipada e não tem inferência; sem o tipo, o verificador não teria como saber o tipo da lista vazia. É a solução do livro *Types and Programming Languages* (Pierce, seção 11.12).
-- **`cons(a, b)` com parênteses e vírgula**, em vez de um operador infixo como `::`: toda regra nova começa com uma palavra reservada e termina em `)` ou `]`, então não cria conflitos com a aplicação `f x` (que não tem operador). O Happy gera o parser com **zero conflitos**.
-
-### Sintaxe da base
-
-| Construção | Sintaxe | Exemplo |
-|---|---|---|
-| Aritmética | `+`, `-`, `*` | `2 * 3 + 1` |
-| Booleanos | `true`, `false`, `&&`, `\|\|`, `not` | `not true \|\| false` |
-| Relacionais | `==`, `>`, `<` (não associativos) | `3 > 2` |
-| If | `if c then a else b` | `if 3 > 2 then 1 else 0` |
-| Lambda | `\x : T -> e` | `\x : Int -> x + 1` |
-| Aplicação | `f x` | `(\x : Int -> x + 1) 41` |
-| Tipo função | `(T1 -> T2)`, sempre entre parênteses | `\f : (Int -> Int) -> f 3` |
-| Let | `let x = e1 in e2` | `let x = 5 in x * 2` |
-| Tipos base | `Int`, `Bool` | |
-
----
-
-## 2. Como rodar
-
-Requisitos: GHC e Happy (`cabal install happy`, com `~/.cabal/bin` no `PATH`).
+Precisa do GHC e do Happy.
 
 ```bash
 happy Parser.y
-```
-
-```bash
 runghc Main.hs < exemplos/09_let_lista.lc
 ```
 
-Rodar todos os exemplos de uma vez:
+Para rodar todos os exemplos:
 
 ```bash
 ./rodar_exemplos.sh
 ```
 
-Ver a avaliação passo a passo (semântica small-step):
+Para ver a avaliação passo a passo:
 
 ```bash
 ghc -e 'mapM_ print (execute (typecheck (parser (lexer "let l = cons(10, cons(20, nil[Int])) in head(l) + head(tail(l))"))))' Main.hs
@@ -72,43 +34,60 @@ Sum (Num 10) (Num 20)
 Num 30
 ```
 
-Verificar que a gramática não tem conflitos (a saída deve ser vazia):
+## A linguagem
 
-```bash
-happy Parser.y -i && grep -i conflict Parser.info
-```
+Base:
 
-Pipeline (`Main.hs`): `print . eval . typecheck . parser . lexer` — texto → tokens → AST → verificação de tipos → avaliação.
+| | Sintaxe | Exemplo |
+|---|---|---|
+| Aritmética | `+` `-` `*` | `2 * 3 + 1` |
+| Booleanos | `true` `false` `&&` `\|\|` `not` | `not true \|\| false` |
+| Relacionais | `==` `>` `<` | `3 > 2` |
+| Condicional | `if c then a else b` | `if 3 > 2 then 1 else 0` |
+| Lambda | `\x : T -> e` | `\x : Int -> x + 1` |
+| Aplicação | `f x` | `(\x : Int -> x + 1) 41` |
+| Let | `let x = e1 in e2` | `let x = 5 in x * 2` |
+| Tipos | `Int`, `Bool`, `(T1 -> T2)`, `[T]` | `\f : (Int -> Int) -> f 3` |
 
----
+O tipo função precisa estar entre parênteses, porque a seta também separa o parâmetro do corpo do lambda.
 
-## 3. O que mudou em cada arquivo
+Listas:
 
-### Parte A — completar a base
+| | Sintaxe | Equivalente em Haskell |
+|---|---|---|
+| Tipo | `[T]` | `[T]` |
+| Lista vazia | `nil[T]` | `[]` |
+| Adiciona na frente | `cons(x, l)` | `x : l` |
+| Testa se é vazia | `isnil(l)` | `null l` |
+| Primeiro elemento | `head(l)` | `head l` |
+| Resto | `tail(l)` | `tail l` |
 
-A versão base só executava aritmética com `+`, `*` e parênteses.
+## Por que listas
 
-| Arquivo | Mudança |
-|---|---|
-| `Lexer.hs` | Tokens de `-`, `&&`, `\|\|`, `not`, `==`, `>`, `<`, `true`, `false`, `if/then/else`, `\`, `:`, `->`, `let`, `in`, `=`, `Int`, `Bool` e variáveis. Símbolos de dois caracteres antes dos de um (`->` antes de `-`, `==` antes de `=`). Nova função `lexKw` para palavras reservadas, com o caso de variável por último. AST ganhou `Sub`, `And`, `Or`, `Not`, `Gt`, `Lt`, `Let`. |
-| `Parser.y` | Gramática em camadas, uma por nível de precedência: `Exp` (lambda, `let`, `if`) → `OrExp` → `AndExp` → `RelExp` → `ArExp` → `Term` → `Unary` → `AppExp` → `Atom`. Produção `Type`. |
-| `TypeChecker.hs` | Auxiliar `binOp` para operadores binários; casos de `Mult`, `Sub`, `And`, `Or`, `Not`, `Gt`, `Lt` e `Let`. |
-| `Interpreter.hs` | `isValue`; `subst` e `step` para os novos construtores (`&&`/`\|\|` com curto-circuito); `eval = last . execute`, que devolve qualquer valor (não só `Int`). |
+Lista é a estrutura de dados mais usada em linguagem funcional, e implementar ela mexe em tudo: tokens, gramática, AST, tipos e avaliação. Além disso, `[T]` é um tipo que depende de outro tipo, coisa que a linguagem ainda não tinha, então o verificador de tipos também precisou mudar.
 
-### Parte B — Listas
+Duas escolhas que fizemos:
 
-| Arquivo | Mudança |
-|---|---|
-| `Lexer.hs` | Tokens `TokNil`, `TokCons`, `TokIsNil`, `TokHead`, `TokTail`, `TokOpenBracket`, `TokCloseBracket`, `TokComma`. Tipo `TList Ty`; expressões `Nil Ty`, `Cons`, `IsNil`, `Head`, `Tail`. |
-| `Parser.y` | Regras de lista em `Atom` (`nil '[' Type ']'`, `cons '(' Exp ',' Exp ')'`, `isnil/head/tail '(' Exp ')'`) e tipo `'[' Type ']'`. |
-| `TypeChecker.hs` | Regras T-Nil, T-Cons, T-IsNil, T-Head, T-Tail. |
-| `Interpreter.hs` | Listas como valores em `isValue`; casos de `subst`; `step` para `cons`, `isnil`, `head`, `tail`. |
+- `nil` leva o tipo junto (`nil[Int]`). A linguagem não infere tipos, então sem isso não teria como saber de que tipo é uma lista vazia. É o mesmo jeito que o livro do Pierce (Types and Programming Languages, seção 11.12) resolve.
+- `cons` é escrito como função, `cons(a, b)`, e não como operador (`a :: b`). Assim toda construção de lista começa com uma palavra reservada e termina fechando parêntese ou colchete, e não briga com a aplicação de função `f x` na gramática. O Happy gera o parser sem nenhum conflito.
 
-O histórico git mostra cada etapa, marcada com tags: `git diff versao-base parte-a` (base) e `git diff parte-a parte-b` (listas).
+## O que mudou em cada arquivo
 
----
+**Completando a base.** A versão de aula só rodava `+`, `*` e parênteses; a AST já tinha lambda e `if`, mas o lexer e o parser não.
 
-## 4. Regras de tipagem
+- `Lexer.hs`: tokens para o resto dos operadores, palavras reservadas, variáveis e tipos. Os símbolos de dois caracteres (`->`, `==`, `&&`, `||`) são testados antes dos de um, e as palavras reservadas antes do caso de variável. A AST ganhou `Sub`, `And`, `Or`, `Not`, `Gt`, `Lt` e `Let`.
+- `Parser.y`: gramática separada em níveis de precedência, do mais fraco para o mais forte: lambda/let/if, `||`, `&&`, relacionais, `+ -`, `*`, `not`, aplicação, átomos. Os relacionais não são associativos (`1 == 2 == 3` dá erro de sintaxe).
+- `TypeChecker.hs`: os casos que faltavam, incluindo `Mult` e `Let`. A função `binOp` evita repetir o mesmo código para cada operador binário.
+- `Interpreter.hs`: `step` e `subst` para os novos construtores. `&&` e `||` só avaliam o lado direito quando precisam. O `eval` antigo só devolvia `Int`; agora ele aplica `step` até a expressão parar de mudar e devolve o que sobrou.
+
+**Listas.**
+
+- `Lexer.hs`: tokens `nil`, `cons`, `isnil`, `head`, `tail`, `[`, `]` e `,`. Na AST, `TList` em `Ty` e `Nil`, `Cons`, `IsNil`, `Head` e `Tail` em `Expr`.
+- `Parser.y`: as construções de lista ficam no nível dos átomos, então podem ser usadas como argumento de função ou operando sem parênteses extras. O tipo `[T]` entrou na regra `Type`.
+- `TypeChecker.hs`: regras abaixo.
+- `Interpreter.hs`: regras abaixo.
+
+## Tipos
 
 ```
                          Γ ⊢ e1 : T    Γ ⊢ e2 : [T]            Γ ⊢ e : [T]
@@ -120,27 +99,28 @@ O histórico git mostra cada etapa, marcada com tags: `git diff versao-base part
 Γ ⊢ head(e) : T              Γ ⊢ tail(e) : [T]
 ```
 
-Garante listas **homogêneas**: `cons(true, nil[Int])`, `head(5)` e `cons(1, 2)` são rejeitados antes de executar. Não garante que `head`/`tail` recebam lista não vazia: `head(nil[Int])` é bem tipado (`Int`), mas falha na execução, como `head []` no Haskell.
+Todos os elementos de uma lista têm o mesmo tipo, como em Haskell. `cons(true, nil[Int])`, `head(5)` e `cons(1, 2)` são recusados antes de rodar. Já `head(nil[Int])` passa na verificação (o tipo é `Int`) e só dá erro na execução, igual ao `head []` do Haskell.
 
-## 5. Regras de avaliação (small-step)
+## Avaliação
 
-Uma lista é **valor** quando é `nil[T]` ou `cons(v1, v2)` com `v1` e `v2` valores.
+Uma lista já está avaliada quando é `nil[T]` ou um `cons` de dois valores.
 
 ```
-isnil(nil[T])        → true                         (E-IsNilNil)
-isnil(cons(v1, v2))  → false                        (E-IsNilCons)
-head(cons(v1, v2))   → v1                           (E-HeadCons)
-tail(cons(v1, v2))   → v2                           (E-TailCons)
-e1 → e1'  ⟹  cons(e1, e2) → cons(e1', e2)          (E-Cons1)
-e2 → e2'  ⟹  cons(v1, e2) → cons(v1, e2')          (E-Cons2)
-e → e'    ⟹  isnil(e) → isnil(e'), head(e) → head(e'), tail(e) → tail(e')
+isnil(nil[T])        → true
+isnil(cons(v1, v2))  → false
+head(cons(v1, v2))   → v1
+tail(cons(v1, v2))   → v2
+e1 → e1'  ⟹  cons(e1, e2) → cons(e1', e2)
+e2 → e2'  ⟹  cons(v1, e2) → cons(v1, e2')
 ```
 
----
+Em `isnil`, `head` e `tail`, se o argumento ainda não é valor, ele é avaliado primeiro.
 
-## 6. Exemplos (`exemplos/`)
+## Exemplos
 
-| Arquivo | Conteúdo | Saída |
+Ficam na pasta `exemplos/`.
+
+| Arquivo | Programa | Resultado |
 |---|---|---|
 | `01_aritmetica.lc` | `2 * 3 + 1` | `Num 7` |
 | `02_bool_relacional.lc` | `if 3 > 2 && true then 1 else 0` | `Num 1` |
@@ -161,20 +141,11 @@ e → e'    ⟹  isnil(e) → isnil(e'), head(e) → head(e'), tail(e) → tail(
 | `17_erro_tipo_cons2.lc` | `cons(1, 2)` | `Type error: Erro: o segundo argumento de cons deve ser uma lista` |
 | `18_erro_execucao.lc` | `head(nil[Int])` | `Erro de execucao: head de lista vazia` |
 
-Extras:
+Os quatro últimos são de propósito: três erros de tipo e um erro de execução.
 
-| Conteúdo | Saída | O que mostra |
-|---|---|---|
-| `(\f : (Int -> Int) -> f 3) (\x : Int -> x + 1)` | `Num 4` | função como argumento |
-| `let x = 5 in (\x : Int -> x) 7 + x` | `Num 12` | o `x` do lambda esconde o `x` do `let` |
-| `1 + 2 == 3 && 2 * 2 > 3` | `Boolean True` | precedência entre as camadas |
-| `1 == 2 == 3` | `Erro sintatico!` | relacionais não são associativos |
+## Limitações
 
----
-
-## 7. Limitações
-
-- `head`/`tail` de lista vazia é erro de execução (o sistema de tipos não distingue lista vazia de não vazia).
-- Não há recursão (`fix`), então não dá para escrever `length` ou `sum`. Seria o próximo passo.
-- O `subst` não evita captura de variáveis (limitação herdada da versão base).
-- A aplicação é *call-by-name*: o argumento é substituído sem ser avaliado antes (herdado da base).
+- `head` e `tail` de lista vazia só são pegos na execução.
+- Não tem recursão (`fix`), então ainda não dá para escrever `length` ou `sum`. Seria o próximo passo.
+- A substituição não renomeia variáveis para evitar captura. Isso já era assim na versão de aula.
+- A aplicação é call-by-name: o argumento entra no corpo da função sem ser avaliado antes. Também veio da versão de aula.

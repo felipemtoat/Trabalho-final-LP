@@ -9,7 +9,6 @@ lookupType x ctx = case lookup x ctx of
   Just t -> Right t
   Nothing -> Left $ "Variável não declarada " ++ x
 
--- Verifica operações binárias: tipos esperados dos operandos e tipo do resultado
 binOp :: Ctx -> Expr -> Expr -> Ty -> Ty -> String -> Either String Ty
 binOp ctx e1 e2 tIn tOut msg = do
     t1 <- inferType ctx e1
@@ -59,7 +58,6 @@ inferType ctx (If e1 e2 e3) = do
 inferType ctx (Let x e1 e2) = do
     t1 <- inferType ctx e1
     inferType ((x, t1) : ctx) e2
--- Listas
 inferType _ (Nil t) = Right (TList t)
 inferType ctx (Cons e1 e2) = do
     t1 <- inferType ctx e1

@@ -30,7 +30,6 @@ data Token = TokNum Int
            | TokAssign
            | TokTInt
            | TokTBool
-           -- Listas
            | TokNil
            | TokCons
            | TokIsNil
@@ -57,23 +56,21 @@ data Expr = Num Int
           | Lam Id Ty Expr
           | App Expr Expr
           | Let Id Expr Expr
-          -- Listas
-          | Nil Ty            -- nil[T]
-          | Cons Expr Expr    -- cons(e1, e2)
-          | IsNil Expr        -- isnil(e)
-          | Head Expr         -- head(e)
-          | Tail Expr         -- tail(e)
+          | Nil Ty
+          | Cons Expr Expr
+          | IsNil Expr
+          | Head Expr
+          | Tail Expr
           deriving (Show, Eq)
 
 data Ty = TInt
         | TBool
         | TFun Ty Ty
-        | TList Ty          -- [T]
+        | TList Ty
         deriving (Show, Eq)
 
 lexer :: String -> [Token]
 lexer [] = []
--- Símbolos de dois caracteres vêm antes dos de um
 lexer ('-':'>':cs) = TokArrow : lexer cs
 lexer ('=':'=':cs) = TokEq : lexer cs
 lexer ('&':'&':cs) = TokAnd : lexer cs
@@ -100,7 +97,6 @@ lexNum :: String -> [Token]
 lexNum cs = case span isDigit cs of
               (numStr, rest) -> TokNum (read numStr) : lexer rest
 
--- Palavras reservadas e variáveis. O caso (var, rest) fica sempre por último.
 lexKw :: String -> [Token]
 lexKw cs = case span isAlphaNum cs of
              ("true", rest)  -> TokTrue : lexer rest

@@ -3,7 +3,6 @@ module Interpreter where
 import Lexer
 import Parser
 
--- Diz quando uma expressão já terminou de ser avaliada
 isValue :: Expr -> Bool
 isValue (Num _)      = True
 isValue (Boolean _)  = True
@@ -39,7 +38,6 @@ subst (Head e) x v = Head (subst e x v)
 subst (Tail e) x v = Tail (subst e x v)
 subst e _ _ = e
 
--- Semântica small-step: cada chamada dá um passo
 step :: Expr -> Expr
 step (Sum (Num n1) (Num n2)) = Num (n1 + n2)
 step (Sum (Num n1) e2) =
@@ -58,7 +56,6 @@ step (Mult e1 e2) =
 step (Sub (Num n1) (Num n2)) = Num (n1 - n2)
 step (Sub (Num n1) e2) = Sub (Num n1) (step e2)
 step (Sub e1 e2) = Sub (step e1) e2
--- && e || com curto-circuito
 step (And (Boolean True) e2) = e2
 step (And (Boolean False) _) = Boolean False
 step (And e1 e2) = And (step e1) e2
@@ -82,24 +79,21 @@ step (If e1 e2 e3) = If (step e1) e2 e3
 step (App (Lam x t body) arg) = subst body x arg
 step (App e1 e2) = App (step e1) e2
 step (Let x e1 e2) = subst e2 x e1
--- E-Cons1 / E-Cons2: avalia a cabeça, depois a cauda
--- (sem otherwise: se os dois lados já são valores, cai em step e = e)
+-- Quando os dois lados de um cons já são valores, nenhuma guarda casa
+-- e a avaliação cai no último caso, step e = e: a lista está pronta.
 step (Cons e1 e2)
   | not (isValue e1) = Cons (step e1) e2
   | not (isValue e2) = Cons e1 (step e2)
--- E-IsNilNil / E-IsNilCons / E-IsNil
 step (IsNil e)
   | isValue e = case e of
                   Nil _    -> Boolean True
                   _        -> Boolean False
   | otherwise = IsNil (step e)
--- E-HeadCons / E-Head
 step (Head e)
   | isValue e = case e of
                   Cons v _ -> v
                   _        -> error "Erro de execucao: head de lista vazia"
   | otherwise = Head (step e)
--- E-TailCons / E-Tail
 step (Tail e)
   | isValue e = case e of
                   Cons _ vs -> vs
@@ -111,6 +105,5 @@ execute :: Expr -> [Expr]
 execute e | step e == e = [e]
           | otherwise   = e : execute (step e)
 
--- Aplica step até não mudar mais e devolve a expressão final
 eval :: Expr -> Expr
 eval = last . execute

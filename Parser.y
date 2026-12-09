@@ -79,7 +79,6 @@ Atom  : num                             { Num $1 }
       | false                           { Boolean False }
       | var                             { Var $1 }
       | '(' Exp ')'                     { $2 }
-      -- Listas
       | nil '[' Type ']'                { Nil $3 }
       | cons '(' Exp ',' Exp ')'        { Cons $3 $5 }
       | isnil '(' Exp ')'               { IsNil $3 }
