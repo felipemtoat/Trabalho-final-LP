@@ -1,0 +1,1 @@
+tail(cons(10, cons(20, nil[Int])))
